@@ -10,7 +10,7 @@ const { Mail, adminKey } = require('./mail.js');
 
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
-const TICK_MS = 50, SNAP_EVERY = 2000, SAVE_EVERY = 30000, IDLE_MS = 5 * 60 * 1000, ACTS_PER_SEC = 30, MEGA_SNAP_EVERY = 8000; // the giant map is heavy to pack, so its players get fresh pieces less often
+const TICK_MS = 50, SNAP_EVERY = 2000, SAVE_EVERY = 30000, IDLE_MS = 5 * 60 * 1000, ACTS_PER_SEC = 30, MEGA_SNAP_EVERY = 15000; // the giant map is heavy to pack, so its players get fresh pieces less often
 
 function start(port, opts) {
   opts = opts || {};

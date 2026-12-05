@@ -35,7 +35,7 @@ function joinCode(rnd, wordChance) {
 const MODES = ['coop', 'versus'];
 const VERSUS_SECONDS = 600; // a versus round is 10 minutes of forest time
 const WIN_MAURI = 15, PLAY_MAURI = 5;
-const VIEW_W = 1800, VIEW_H = 1100; // half the piece of the giant map each player is sent
+const VIEW_W = 1300, VIEW_H = 800; // half the piece of the giant map each player is sent
 const ECO_LIFE = ['brown_kiwi', 'weka', 'tui', 'kereru', 'fantail', 'robin', 'pukeko', 'kea', 'takahe', 'stoat', 'kaka', 'tuatara'];
 const num = (v, lo, hi) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null;
 

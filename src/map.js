@@ -718,13 +718,15 @@
       const spawnOk = p.spawn.global;
       this.time += dt;
       if (this.distDirty) { this.distTimer += dt; if (this.distTimer > 1) { this.distTimer = 0; this.ensureWaterDist(); } }
-      const base = dt / Math.max(1, p.fruitGrowTime);
+      let pdt = dt; // big maps grow their plants in bigger, rarer steps
+      if (this.plants.length > 10000) { this.plantAcc = (this.plantAcc || 0) + dt; this.plantN = (this.plantN || 0) + 1; if (this.plantN % 4) pdt = 0; else { pdt = this.plantAcc; this.plantAcc = 0; } }
+      const base = pdt / Math.max(1, p.fruitGrowTime);
       const cap = Math.max(1, p.maxPlants);
       const total = this.plants.length;
       const mast = {};
       const dying = [];
       const fx = this.fx, gr = fx && fx.grow, seedK = fx ? fx.seed : 1;
-      for (let i = 0; i < this.plants.length; i++) {
+      for (let i = 0; pdt > 0 && i < this.plants.length; i++) {
         const v = this.plants[i], sp = v.sp;
         if (v.fruit < sp.maxFruit) {
           let mm = 1;
@@ -732,10 +734,10 @@
           v.fruit = Math.min(sp.maxFruit, v.fruit + base * sp.grow * mm * (gr ? gr[sp.food] || 1 : 1));
         }
         if (!spawnOk) continue;
-        v.age += dt;
+        v.age += pdt;
         if (v.age > v.life) { dying.push(v); continue; }
         if (v.fruit >= sp.maxFruit * 0.75 && total < cap && p.plantSpread > 0 && p.spawn.plants[sp.id] !== false &&
-          this.plantCount[sp.id] < cap * 0.22 && Math.random() < 0.0035 * p.plantSpread * sp.spread * seedK * dt) {
+          this.plantCount[sp.id] < cap * 0.22 && Math.random() < 0.0035 * p.plantSpread * sp.spread * seedK * pdt) {
           const a = Math.random() * 6.283, d = sp.seedDist[0] + Math.random() * (sp.seedDist[1] - sp.seedDist[0]);
           const nx = v.x + Math.cos(a) * d, ny = v.y + Math.sin(a) * d;
           if (this.habitatOk(sp, nx, ny)) this.addPlant(nx, ny, sp.id);
