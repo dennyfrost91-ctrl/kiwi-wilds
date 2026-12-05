@@ -1,0 +1,20 @@
+// node test/poison.js : toxic plants hurt only some animals, and a poisoned animal learns to avoid them (headless)
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const src = path.join(__dirname, '..', 'src');
+for (const f of ['params', 'genes', 'plants', 'species', 'seasons', 'events', 'goals', 'map', 'parenting', 'homes', 'economy', 'animal', 'world']) vm.runInThisContext(fs.readFileSync(path.join(src, f + '.js'), 'utf8'));
+const Evo = globalThis.Evo;
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fails++; };
+ok(Evo.poisonsAnimal(Evo.plants.fly_agaric, Evo.species.european_rabbit), 'fly agaric poisons rabbits');
+ok(!Evo.poisonsAnimal(Evo.plants.fly_agaric, Evo.species.kereru), 'fly agaric does not poison birds');
+const w = new Evo.World(Evo.params);
+w.removeAll('brown_kiwi');
+const c = w.map.randomLandPoint();
+const a = w.spawn('european_rabbit', c.x, c.y);
+const v = w.map.addPlant(c.x + 5, c.y, 'fly_agaric'); v.fruit = v.sp.maxFruit;
+a.energy = a.maxE * 0.5; a.state = 'eat'; a.tgt = { kind: 'plant', ref: v, x: v.x, y: v.y, eff: 1 };
+const before = a.energy;
+for (let i = 0; i < 20 && !a.learned && !a.dead; i++) { a.state = 'eat'; a.tgt = { kind: 'plant', ref: v, x: v.x, y: v.y, eff: 1 }; w.step(Evo.params.dt); } console.log(a.state, a.energy, before, a.dead, a.age, a.isEgg);
+ok(a.energy < before, 'the rabbit lost energy from the poison');
+ok(a.learned && a.learned.fly_agaric, 'the rabbit remembers to avoid it');
+ok(a.dead || a.state !== 'eat', 'the rabbit stops eating it');
+process.exit(fails ? 1 : 0);

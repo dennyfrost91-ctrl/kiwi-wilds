@@ -1,0 +1,36 @@
+// Multi-Ecosystem: one giant map, each player only gets the part near them. Run: node test/mega_map.js
+const { Rooms, loadGame } = require('../server/room.js');
+const { Shards } = require('../server/servers.js');
+const { start } = require('../server/index.js');
+const WebSocket = require('ws');
+const E = loadGame();
+let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else console.log('ok:', m); };
+ok(E.sizes.mega.hidden && E.sizes.mega.w > E.sizes.giant.w && E.sizes.mega.h > E.sizes.giant.h, 'the mega size is bigger than giant and hidden from normal sandbox');
+const room = new Shards(new Rooms()).pick('eco');
+ok(E.params.size === 'normal', 'making the giant map does not change other worlds\' size');
+room.join('A'); room.join('B');
+const full = JSON.parse(room.sized(() => E.save.pack(room.world))), mine = JSON.parse(room.pack('A'));
+ok(full.map.cols === 640 && mine.map.cols === 640 && mine.plants.length < full.plants.length / 4 && mine.animals.length < full.animals.length, 'a player is sent only the plants and animals near them');
+const zs = require('zlib').deflateSync(room.pack('A')).length; ok(zs < 300000, 'the piece of map is small once compressed (' + zs + ' bytes)');
+const v = room.viewOf('A'); ok(!room.act('A', { tool: 'plant', id: 'grass', x: (v.x + 5000) % 12800, y: v.y }).ok || v.x + 5000 > 12800, 'tools do not reach far from your view');
+ok(room.act('A', { tool: 'plant', id: room.E.plants.grass ? 'grass' : Object.keys(room.E.plants)[0], x: v.x, y: v.y }).ok, 'tools work near you');
+ok(room.setView('A', v.x < 6000 ? v.x + 3000 : v.x - 3000, v.y) === true && room.setView('A', room.viewOf('A').x + 10, v.y) === false, 'moving far asks for a new piece; a small move does not');
+ok(room.step(0.5) && E.params.size === 'normal', 'stepping the giant map keeps the global size normal');
+ok(room.positions('B').a.length < room.world.animals.length, 'position updates only list animals near you');
+(async () => {
+  const srv = await start(0), ws = new WebSocket('ws://localhost:' + srv.port), q = [];
+  ws.on('message', d => q.push(JSON.parse(d)));
+  const next = t => new Promise((r, rej) => { const end = Date.now() + 8000, i = setInterval(() => { const k = q.findIndex(m => m.t === t); if (k >= 0) { clearInterval(i); r(q.splice(k, 1)[0]); } else if (Date.now() > end) { clearInterval(i); rej(new Error('timeout ' + t)); } }, 10); });
+  await new Promise(r => ws.on('open', r));
+  ws.send(JSON.stringify({ t: 'join', server: 'eco', tag: 'Roamer' }));
+  const s = await next('snapshot');
+  ok(s.view && s.room.server === 'eco', 'joining the server gives a start view');
+  const client = E.World && require('../server/room.js').loadGame();
+  const w = new E.World(E.params); E.save.restore(w, JSON.parse(s.data));
+  ok(w.map.cols === 640 && E.params.size === 'mega', 'the client rebuilds the giant map from the piece it was sent');
+  E.setSize('normal');
+  ws.send(JSON.stringify({ t: 'view', x: s.view.x < 6000 ? s.view.x + 4000 : s.view.x - 4000, y: s.view.y }));
+  const r = await next('snapshot'); ok(r.refresh, 'moving the camera far sends a fresh piece');
+  ws.close(); srv.close(); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('FAIL:', e.message); process.exit(1); });

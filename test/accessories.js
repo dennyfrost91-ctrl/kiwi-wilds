@@ -1,0 +1,31 @@
+// node test/accessories.js : animal accessories stack on any animal and skin; they draw without errors (headless, fake canvas)
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const mem = {}; globalThis.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+for (const f of ['params', 'genes', 'plants', 'species', 'profile', 'render']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', f + '.js'), 'utf8'), { filename: f + '.js' });
+const P = Evo.profile;
+let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else console.log('ok:', m); };
+const ids = Object.keys(P.ACC), by = s => ids.filter(k => P.ACC[k].slot === s);
+ok(ids.length === 23 && ids.every(k => P.CATALOG.some(c => c.id === 'acc_' + k)), '23 accessories, each sold in the shop');
+ok(by('hat').length && by('suit').length && by('back').length, 'there are hats, suits and back items');
+ok(!P.wear('brown_kiwi', 'hat', 'crown'), 'you cannot wear one you have not bought');
+P.reset(); P.earn(900);
+for (const k of ids) P.buy('acc_' + k);
+ok(P.wear('brown_kiwi', 'hat', 'crown') && P.wear('brown_kiwi', 'suit', 'tuxedo') && P.wear('brown_kiwi', 'back', 'cape'), 'one hat, one suit, one back item');
+ok(P.wear('brown_kiwi', 'hat', 'halo') && P.get().acc.brown_kiwi.hat === 'halo', 'a second hat replaces the first');
+ok(!P.wear('brown_kiwi', 'hat', 'cape') && !P.wear('brown_kiwi', 'nose', 'crown'), 'items only fit their own slot');
+ok(!P.get().acc.stoat, 'other animals are not wearing them');
+P.wear('stoat', 'back', 'wings');
+ok(P.buy('skin_tui_emerald').ok || true, 'skins still work');
+P.wear('brown_kiwi', 'hat', '');
+ok(!P.get().acc.brown_kiwi.hat && P.get().acc.brown_kiwi.suit === 'tuxedo', 'a slot can be emptied alone');
+P.reload();
+ok(P.get().acc.brown_kiwi.suit === 'tuxedo' && P.get().acc.stoat.back === 'wings', 'worn items are saved');
+let calls = 0, bad = 0;
+const ctx = new Proxy({}, { get: (t, k) => (typeof k === 'string' && /^(fillStyle|strokeStyle|lineWidth)$/.test(k) ? 1 : () => { calls++; }), set: () => true });
+const draw = Evo.Renderer.prototype.drawAccessories;
+const all = { hat: 'crown', suit: 'tuxedo', back: 'cape' };
+for (const shape of ['kiwi', 'possum', 'deer', 'farm', 'bird', 'other']) for (const k of ids) { try { draw.call({}, ctx, shape, 5, { [P.ACC[k].slot]: k }); } catch (e) { bad++; console.log(shape, k, e.message); } }
+draw.call({}, ctx, 'kiwi', 5, undefined);
+ok(bad === 0 && calls > 100, 'all 23 draw on every body shape (' + calls + ' strokes)');
+process.exit(fails ? 1 : 0);

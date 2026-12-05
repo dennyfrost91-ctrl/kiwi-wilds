@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kiwi Wilds</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="main">
+    <div id="topbar">
+      <button id="btnAccount" title="Sign in or make an account">Account</button>
+      <button id="btnMail" title="Messages from the creators">Mailbox</button>
+      <button id="btnOnline" title="Play with friends on a server">Multiplayer</button>
+      <button id="btnMode" title="Switch game mode (M)"></button>
+      <button id="btnPause" title="Space">Pause</button>
+      <button id="btnStep">Step</button>
+      <span id="speedBtns"></span>
+      <button id="btnReset">Reset world</button>
+      <button id="btnFood" title="Who eats what (F)">Food chain</button>
+      <button id="btnSanct" title="Spend the Mauri you earn from scenario wins"></button>
+      <button id="btnSave" title="Save this mode to your browser (Ctrl+S)">Save</button>
+      <button id="btnLoad" title="Load the last save of this mode">Load</button>
+      <select id="saveSlot" title="Your saved worlds" style="display:none"></select><button id="btnNewSlot" title="Save this world under a new name" style="display:none">New world</button><button id="btnDelSlot" title="Delete the chosen world" style="display:none">Delete</button>
+      <span id="saveMsg"></span>
+      <span id="musicBar" title="Background music (original instrumental tracks)"><button id="btnMPrev" title="Previous track / restart">&#9198;</button><button id="btnMPlay" title="Play / pause music">&#9835; Music</button><button id="btnMNext" title="Next track">&#9197;</button><select id="musicFilter" title="Only play this style of music"></select><span id="musicName"></span></span>
+      <select id="mapSize" title="Map size: changing it restarts the current world"></select>
+      <select id="startSpecies" class="sandboxOnly" title="Founding kiwi species for the next reset"></select>
+      <label class="chk"><input type="checkbox" id="chkVision"> Show vision</label>
+      <label class="chk" title="Seasons, weather, migration and seasonal breeding and fruiting"><input type="checkbox" id="chkSeasons" checked> Seasons &amp; weather</label>
+      <span id="money" class="tycoonOnly"></span>
+      <span id="clock"></span>
+    </div>
+    <div id="tools">
+      <span id="toolBtns"></span>
+      <select id="addSpecies" class="sandboxOnly" title="Species to place"></select>
+      <select id="addEco" class="sandboxOnly" title="Ecosystem to place"></select>
+      <select id="addPlant" class="sandboxOnly" title="Plant to place"></select>
+      <select id="biomeSel" title="Biome to paint"></select>
+      <select id="featureSel" title="Feature to place"></select>
+      <select id="trapSel" title="What to do with pest control devices"><option value="trap">Place trap</option><option value="bait">Place bait station</option><option value="service">Reset / refill</option><option value="remove">Pick up</option></select>
+      <button id="btnRanger" title="Hire a ranger to refill traps, catch pests and feed hungry animals"></button>
+      <select id="rangerJob" style="display:none" title="What the ranger does"></select>
+      <select id="eventSel" class="sandboxOnly" title="Event to trigger"></select>
+      <span id="camBtns">
+        <button id="zoomOut" title="Zoom out (-)">&minus;</button>
+        <button id="zoomIn" title="Zoom in (+)">+</button>
+        <button id="zoomFit" title="Show whole map (0)">Fit</button>
+        <label class="chk"><input type="checkbox" id="chkFollow"> Follow selected</label>
+      </span>
+      <span id="searchBox">
+        <input id="animalSearch" type="text" placeholder="Find animal...  ( / )" autocomplete="off" spellcheck="false" title="Type part of a name, e.g. kiwi, stoat or eagle">
+        <div id="searchSuggest"></div>
+        <span id="searchInfo"></span>
+        <button id="searchNext" title="Centre on the next one" style="display:none">Next</button>
+        <button id="searchClear" title="Stop highlighting" style="display:none">Clear</button>
+      </span>
+      <span id="toolHint"></span>
+    </div>
+    <div id="stage"><canvas id="view"></canvas><button id="btnLeaveHome" title="Back to the map (Esc)">Leave home</button><div id="toasts"></div><div id="playHud"></div></div>
+    <div id="graphs">
+      <div class="graphBox">
+        <canvas id="gpop"></canvas>
+        <select id="popMode" title="Population graph detail">
+          <option value="group">By group</option>
+          <option value="species">By species</option>
+        </select>
+      </div>
+      <div class="graphBox">
+        <canvas id="gtrait"></canvas>
+        <select id="traitSpecies" title="Species for trait graph"></select>
+      </div>
+    </div>
+  </div>
+  <aside id="side">
+    <section id="shop" class="tycoonOnly">
+      <h3>Zoo shop</h3>
+      <div id="shopStart">
+        <p class="note">Pick the kind of kiwi your zoo starts with. You get one fenced enclosure with a pond, four adults, a small grove and $150. Animals earn money but cost money to feed, and each extra enclosure costs more than the last, so look after the balance. Spend it on plants (food) and more animals. Animals live in their natural homes and breed on their own.</p>
+        <select id="tycoonStart"></select>
+        <select id="tycoonDiff" title="Difficulty"><option value="relaxed">Relaxed: gentle economy</option><option value="standard" selected>Standard</option><option value="hard">Hard: costs bite</option></select>
+        <button id="btnTycoonStart">Start zoo</button>
+      </div>
+      <div id="shopMain">
+        <div id="shopInfo"></div>
+        <div id="shopFin"></div>
+        <canvas id="finGraph" width="260" height="56"></canvas>
+        <div id="loanRow"><span id="loanInfo"></span><button id="btnBorrow">Borrow $500</button><button id="btnRepay">Repay $500</button></div>
+        <div id="upgList"></div>
+        <button id="btnBuyPlot"></button>
+        <button id="btnExpand"></button>
+        <button id="btnDelEnc"></button>
+        <div id="shopTabs"><button id="tabAnimals">Animals</button><button id="tabPlants">Plants</button><button id="tabInv">Inventory</button></div>
+        <div id="shopList"></div>
+        <div id="shopInv"></div>
+        <div id="shopDesc"></div>
+      </div>
+      <div id="shopMsg"></div>
+    </section>
+    <section id="goalsBox">
+      <h3>Goals</h3>
+      <div class="sandboxOnly">
+        <div id="boardHead"><b>Quest Board</b> <button id="btnBoardReload" title="Draw 10 new quests">Reload</button></div>
+        <div id="questBoard"></div>
+        <div id="boardInfo" class="note"></div>
+        <div class="note">Campaign and more quests:</div>
+        <select id="scenarioSel" title="What you are trying to do (Reset world starts it)"></select>
+        <button id="btnScenario">Start</button>
+        <div id="scenarioDesc" class="note"></div>
+        <button id="btnCreator" title="Make your own quest by answering a few questions">Quest Creator</button>
+      </div>
+      <div id="goalHead"></div>
+      <div id="goalBar"><div id="goalFill"></div></div>
+      <div id="goalLines"></div>
+      <div id="goalFoot"></div>
+      <button id="btnEndgame" class="tycoonOnly" style="display:none">Zoo complete: sanctuary and endless</button>
+    </section>
+    <section class="sandboxOnly">
+      <h3>Spawning</h3>
+      <label class="chk"><input type="checkbox" id="spGlobal"> All natural spawning</label>
+      <div id="plantToggles"></div>
+    </section>
+    <section>
+      <h3>Species</h3>
+      <div id="speciesPanel"></div>
+    </section>
+    <section>
+      <h3>Inspect</h3>
+      <div id="inspect">Pick the Inspect tool and click an animal, a plant or a home.</div>
+    </section>
+    <section>
+      <h3>Evolution &amp; world</h3>
+      <div id="sliders"></div>
+    </section>
+  </aside>
+</div>
+<div id="sanctModal"><div id="sanctBox">
+  <div id="sanctHead"><b>Sanctuary Shop</b><span id="sanctBal"></span><button id="sanctClose">Close</button></div>
+  <p class="note">Mauri is earned by winning sandbox scenarios (the first win of each pays the most). It is kept in this browser and carries over to every world.</p>
+  <div id="sanctList"></div>
+</div></div>
+<div id="menuModal"><div id="menuBox">
+  <h2>Kiwi Wilds</h2>
+  <div id="menuHi"></div>
+  <button id="menuPlay">Play</button>
+  <button id="menuOnline">Multiplayer</button>
+  <button id="menuMail">Mailbox</button>
+  <button id="menuAccount">Account</button>
+</div></div>
+<div id="accountModal"><div id="accountBox">
+  <div id="sanctHead"><b>Account</b><button id="accountClose">Close</button></div>
+  <div id="accountBody"></div>
+</div></div>
+<div id="mailModal"><div id="mailBox">
+  <div id="sanctHead"><b>Mailbox</b><button id="mailClose">Close</button></div>
+  <div id="mailBody"></div>
+</div></div>
+<div id="onlineModal"><div id="onlineBox">
+  <div id="sanctHead"><b>Multiplayer</b><button id="onlineClose">Close</button></div>
+  <div id="onlineBody"></div>
+</div></div>
+<div id="onlinePanel">
+  <div id="onlinePlayers"></div>
+  <div id="onlineLog"></div>
+  <input id="onlineChat" type="text" maxlength="140" placeholder="Chat, then Enter">
+  <button id="onlineLeave">Leave room</button>
+</div>
+<div id="creatorModal"><div id="creatorBox">
+  <div id="sanctHead"><b id="creatorTitle">Quest Creator</b><button id="creatorClose">Close</button></div>
+  <div id="creatorBody"></div>
+  <div id="creatorErr" class="note"></div>
+  <div id="creatorNav"><button id="creatorBack">Back</button><button id="creatorNext">Next</button></div>
+</div></div>
+<div id="doneModal"><div id="doneBox">
+  <div id="sanctHead"><b id="doneTitle"></b><button id="doneClose">Close</button></div>
+  <div id="doneStats"></div>
+  <div id="doneBtns"><button id="doneEndless"></button><button id="donePrestige"></button></div>
+  <p class="note" id="doneNote"></p>
+</div></div>
+<div id="foodModal"><div id="foodBox">
+  <div id="foodHead"><b>Food chain</b>
+    <select id="foodBy"><option value="group">By animal group</option><option value="species">By species</option></select>
+    <label class="chk"><input type="checkbox" id="foodLiving"> Only what is alive now</label>
+    <button id="foodClose">Close</button></div>
+  <div id="foodScroll"><canvas id="foodCanvas" width="900" height="500"></canvas></div>
+  <div id="foodInfo"></div>
+</div></div>
+<script src="src/accounts.js"></script>
+<script src="src/net.js"></script>
+<script src="src/params.js"></script>
+<script src="src/genes.js"></script>
+<script src="src/plants.js"></script>
+<script src="src/species.js"></script>
+<script src="src/facts.js"></script>
+<script src="src/search.js"></script>
+<script src="src/foodweb.js"></script>
+<script src="src/starter.js"></script>
+<script src="src/ecosystems.js"></script>
+<script src="src/seasons.js"></script>
+<script src="src/events.js"></script>
+<script src="src/traps.js"></script>
+<script src="src/ranger.js"></script>
+<script src="src/upgrades.js"></script>
+<script src="src/endgame.js"></script>
+<script src="src/quests.js"></script>
+<script src="src/profile.js"></script>
+<script src="src/goals.js"></script>
+<script src="src/questpack.js"></script>
+<script src="src/board.js"></script>
+<script src="src/map.js"></script>
+<script src="src/parenting.js"></script>
+<script src="src/player.js"></script>
+<script src="src/course.js"></script>
+<script src="src/homes.js"></script>
+<script src="src/economy.js"></script>
+<script src="src/animal.js"></script>
+<script src="src/world.js"></script>
+<script src="src/save.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/music.js"></script>
+<script src="src/interior.js"></script>
+<script src="src/render.js"></script>
+<script src="src/graph.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+// node test/starter.js : the starter ecosystem plans and spawns sensibly
+const fs = require('fs'), path = require('path'), vm = require('vm');
+for (const f of ['params', 'genes', 'plants', 'species', 'seasons', 'events', 'goals', 'facts', 'foodweb', 'map', 'parenting', 'homes', 'economy', 'animal', 'world', 'starter']) vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'src', f + '.js'), 'utf8'), { filename: f });
+const Evo = globalThis.Evo;
+const assert = (c, m) => { if (!c) { console.error('FAIL: ' + m); process.exit(1); } console.log('ok  ' + m); };
+const w = new Evo.World(Evo.params, {});
+const plan = Evo.starter.plan(w);
+const natives = Evo.speciesIds.filter(id => Evo.facts.animal(id).status === 'native' && Evo.species[id].group !== 'insect');
+assert(natives.every(id => plan[id] >= 3), 'every native animal gets at least a small population');
+assert(!Object.keys(plan).some(id => !natives.includes(id)), 'only native animals are planned');
+assert(Evo.starter.pressure('tui') > Evo.starter.pressure('haasts_eagle'), 'a heavily hunted bird is under more pressure than an eagle');
+assert(plan.tui > plan.haasts_eagle, 'heavily hunted prey gets more animals than its predators');
+const small = Evo.starter.plan({ p: { areaScale: 1 }, map: w.map });
+assert(small.tui < plan.tui, 'a smaller map gets fewer animals');
+const r = Evo.starter.spawn(w);
+assert(r.added > 300 && r.species === natives.length, 'spawn adds animals of every native species (' + r.added + ')');
+assert(w.animals.length + w.pending.length <= w.p.maxAnimals, 'spawn respects the animal cap');
+const again = Evo.starter.spawn(w);
+assert(again.added < r.added / 4, 'pressing it again only tops up (' + again.added + ')');
+console.log('ALL OK');
