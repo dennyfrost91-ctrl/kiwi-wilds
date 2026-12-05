@@ -45,6 +45,7 @@ class Mail {
 
 // the secret the creators use to send mail; made once and kept in a file that is not shared
 function adminKey(file) {
+  if (process.env.ADMIN_KEY) return process.env.ADMIN_KEY.trim();
   try { const k = fs.readFileSync(file, 'utf8').trim(); if (k) return k; } catch (e) { /* make one */ }
   const k = crypto.randomBytes(12).toString('hex');
   try { fs.writeFileSync(file, k); } catch (e) { /* read-only disk */ }
