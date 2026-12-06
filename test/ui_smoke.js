@@ -25,7 +25,7 @@ const winL = {}; global.addEventListener = (t, f) => { (winL[t] = winL[t] || [])
 global.confirm = () => true;
 const store = {};
 global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-for (const f of ["params", "genes", "plants", "species", "seasons", "events", "goals", "facts", "search", "foodweb", "starter", "ecosystems", "map", "parenting", "player", "course", "homes", "interior", "economy", "traps", "ranger", "upgrades", "endgame", "quests", "profile", "questpack", "board", "accounts", "animal", "world", "save"])
+for (const f of ["params", "genes", "plants", "species", "seasons", "events", "goals", "facts", "search", "foodweb", "starter", "ecosystems", "map", "parenting", "player", "course", "homes", "interior", "economy", "traps", "ranger", "upgrades", "endgame", "quiz", "quests", "profile", "questpack", "board", "accounts", "animal", "world", "save"])
   vm.runInThisContext(fs.readFileSync(path.join(root, "src", f + ".js"), "utf8"), { filename: f });
 const Evo = global.Evo;
 Evo.Renderer = class {
@@ -257,6 +257,7 @@ app.world.shelters.pop();
   w.goal.done = Evo.goals.LADDER.map(l => l.id); Evo.goals.tick(w, 2);
   app.world = w; ui.updateEndgame(w);
   ok(els.btnEndgame.style.display === "" && ui.doneOpen && els.doneModal.classes.has("open"), "completing the zoo opens the Zoo complete screen");
+  w.goal.quizDone = true; ui.refreshDone();
   ok(/Conservation score/.test(els.doneStats.textContent) && els.donePrestige.disabled === true && els.doneEndless.disabled === false, "it shows stats, with prestige locked until Master");
   els.doneEndless.onclick(); ok(w.goal.endless && els.doneEndless.disabled, "endless mode can be started from it");
   els.doneClose.onclick(); ok(!ui.doneOpen, "the screen closes");
@@ -373,4 +374,25 @@ const typedTests = async () => {
   let stopped = false; for (const f of winL.keydown || []) f({ code: "Space", key: " ", target: { tagName: "DIV" }, preventDefault() { stopped = true; } });
   ok(stopped, "space still pauses the game elsewhere");
 }
+function quizTest() {
+  const Q = Evo.quiz.QUESTIONS, last = Q[Q.length - 1], w = new Evo.World(Evo.params, { mode: "tycoon" });
+  Evo.economy.start(w, "brown_kiwi"); const old = app.world; app.world = w; const g = Evo.endgame.goal(w);
+  ok(!!g, "zoo has an endgame goal");
+  ok(last.q === "Who was this game made by?" && last.a[last.right] === "A 10-year old" && last.right === last.a.length - 1, "last quiz question: made by a 10-year old, last answer");
+  ok(Q.every(q => q.right >= 0 && q.right < q.a.length), "every quiz answer index is valid");
+  Object.defineProperty(els.quizBox, "innerHTML", { get: () => "", set: () => { els.quizBox.children = []; } });
+  g.quizDone = false;
+  ui.refreshDone();
+  ok(els.quizBox.style.display === "" && els.doneStats.style.display === "none", "quiz shows before the done screen");
+  const btns = els.quizBox.children.filter(c => c.tag === "button");
+  ok(btns.length === Q[0].a.length, "first question has its answer buttons");
+  for (let i = 0; i < Q.length; i++) {
+    els.quizBox.children.filter(c => c.tag === "button")[Q[i].right].onclick();
+    els.quizBox.children.filter(c => c.tag === "button").pop().onclick();
+  }
+  ok(g.quizDone && g.quizScore === Q.length, "finishing the quiz scores all correct");
+  ok(els.quizBox.style.display === "none" && els.doneStats.style.display === "", "done screen shows after the quiz");
+  app.world = old;
+}
+try { quizTest(); } catch (e) { fails++; console.log("FAIL quiz:", e.message); }
 typedTests().then(() => { console.log(fails ? fails + " FAILED" : "ALL OK"); process.exit(fails ? 1 : 0); });

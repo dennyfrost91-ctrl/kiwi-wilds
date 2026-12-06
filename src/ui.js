@@ -961,6 +961,10 @@
     refreshDone() {
       const D = Evo.endgame, w = this.app.world, g = D.goal(w);
       if (!g) return;
+      const qz = $('quizBox'), quizing = !!(Evo.quiz && qz && !g.quizDone);
+      if (qz) qz.style.display = quizing ? '' : 'none';
+      for (const id of ['doneStats', 'doneBtns', 'doneNote']) $(id).style.display = quizing ? 'none' : '';
+      if (quizing) { $('doneTitle').textContent = 'Zoo complete: quiz time!'; this.quizI = 0; this.quizScore = 0; this.renderQuiz(g); return; }
       const P = Evo.profile, master = D.isMaster(g), lv = P ? P.prestigeLevel() : 0;
       $('doneTitle').textContent = master ? 'Master Zookeeper' : 'Zoo complete';
       const lines = ['Rating: ' + g.rating, 'Earned $' + Math.floor(w.eco.earned) + ' in total', 'Conservation score: ' + D.score(w), 'Animals released into the wild: ' + (g.rel || 0),
@@ -972,6 +976,28 @@
       $('donePrestige').textContent = 'Found a sanctuary (level ' + (lv + 1) + ')';
       $('donePrestige').disabled = !D.canPrestige(w).ok;
       $('doneNote').textContent = master ? 'Founding a sanctuary restarts your zoo with a permanent bonus.' : 'Finish the Master Zookeeper goals (see Goals) to found a sanctuary. Release native animals from your inventory to help.';
+    }
+
+    renderQuiz(g) {
+      const box = $('quizBox'), Q = Evo.quiz.QUESTIONS, q = Q[this.quizI];
+      box.innerHTML = '';
+      box.appendChild(this.qel('div', 'Question ' + (this.quizI + 1) + ' of ' + Q.length, 'note'));
+      box.appendChild(this.qel('p', q.q));
+      const info = this.qel('div', '', 'msg'), btns = [];
+      q.a.forEach((txt, i) => {
+        const b = this.qel('button', txt); btns.push(b);
+        b.onclick = () => {
+          const ok = Evo.quiz.check(this.quizI, i); if (ok) this.quizScore++;
+          btns.forEach((x, j) => { x.disabled = true; if (j === q.right) x.style.outline = '2px solid #5c5'; });
+          if (!ok) b.style.outline = '2px solid #c55';
+          info.textContent = (ok ? 'Right! ' : 'Not quite. ') + q.fact;
+          const nx = this.qel('button', this.quizI + 1 < Q.length ? 'Next' : 'Finish');
+          nx.onclick = () => { if (this.quizI + 1 < Q.length) { this.quizI++; this.renderQuiz(g); } else { g.quizDone = true; g.quizScore = this.quizScore; this.toast('Quiz done: ' + this.quizScore + ' / ' + Q.length, 'good'); this.refreshDone(); } };
+          box.appendChild(nx);
+        };
+        box.appendChild(b);
+      });
+      box.appendChild(info);
     }
 
     // shown in the goals panel once the ladder is done; the first time it opens by itself
