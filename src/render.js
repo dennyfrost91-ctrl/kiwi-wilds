@@ -8,6 +8,45 @@
   const NEST_STYLE = { songbird: 'cup', parrot: 'cup', invbird: 'cup', raptor: 'platform', heron: 'platform', shorebird: 'scrape', groundbird: 'scrape', waterfowl: 'reed', moa: 'mound', lostbird: 'mound' };
   const FLOWER_COL = { kowhai: '#f2c82a', pohutukawa: '#e03a3a', northern_rata: '#d83a2a', karaka: '#cfd890', manuka: '#fbfbfb', kanuka: '#fbfbfb', ti_kouka: '#f4f0dc', hebe: '#b890d0', alpine_hebe: '#c8a0e0', pohuehue: '#f4f0e0', hinau: '#e8e4c8', gorse: '#f2d020', scotch_broom: '#f2d020', blackberry: '#fbf0f0', old_mans_beard: '#f8f8f0', privet: '#fbfbfb', banana_passionfruit: '#f0a0b8', pampas_grass: '#f0e8d0', kawakawa: '#d8e8a0' };
   const OWLS = { morepork: 1, laughing_owl: 1, little_owl: 1 };
+  // where each body shape keeps its head and body (same frame as drawAnimal): head centre hx and radius hr,
+  // body centre bx with radii brx/bry. Clothes are drawn for a standard body (0.66 x 0.78) and stretched to these.
+  const ACC_FIT = {
+    kiwi: { hx: 0.9, hr: 0.45, bx: 0, brx: 1.1, bry: 0.95 },
+    possum: { hx: 1.05, hr: 0.5, bx: 0, brx: 1.2, bry: 0.85 },
+    deer: { hx: 1.5, hr: 0.48, bx: 0, brx: 1.5, bry: 0.8 },
+    farm: { hx: 1.6, hr: 0.48, bx: 0, brx: 1.4, bry: 0.88 },
+    rabbit: { hx: 0.95, hr: 0.5, bx: 0, brx: 1.1, bry: 0.85 },
+    mustelid: { hx: 1.7, hr: 0.5, bx: 0, brx: 1.8, bry: 0.7 },
+    cat: { hx: 1.3, hr: 0.6, bx: 0, brx: 1.4, bry: 0.8 },
+    dog: { hx: 1.5, hr: 0.52, bx: 0, brx: 1.5, bry: 0.7 },
+    bird: { hx: 0.95, hr: 0.45, bx: 0, brx: 1.15, bry: 0.85 },
+    raptor: { hx: 1.0, hr: 0.55, bx: 0, brx: 1.15, bry: 0.75 },
+    rodent: { hx: 1.05, hr: 0.5, bx: 0, brx: 1.2, bry: 0.8 },
+    hedgehog: { hx: 1.1, hr: 0.5, bx: -0.1, brx: 1.2, bry: 0.95 },
+    wallaby: { hx: 1.25, hr: 0.5, bx: 0, brx: 1.2, bry: 0.85 },
+    goat: { hx: 1.4, hr: 0.43, bx: 0, brx: 1.35, bry: 0.78 },
+    pig: { hx: 1.35, hr: 0.58, bx: 0, brx: 1.4, bry: 0.95 },
+    insect: { hx: 1.1, hr: 0.4, bx: -0.2, brx: 1.2, bry: 0.5 },
+    spider: { hx: 0.65, hr: 0.45, bx: -0.45, brx: 0.95, bry: 0.75 },
+    frog: { hx: 0.95, hr: 0.52, bx: 0, brx: 1.1, bry: 0.85, crx: 0.8 },
+    fish: { hx: 0.85, hr: 0.4, bx: 0, brx: 1.35, bry: 0.62 },
+    eel: { hx: 1.2, hr: 0.3, bx: -0.8, brx: 1.6, bry: 0.5 },
+    beetle: { hx: 1.15, hr: 0.4, bx: -0.1, brx: 1.15, bry: 0.8 },
+    ant: { hx: 1.0, hr: 0.42, bx: -0.5, brx: 1.1, bry: 0.6 },
+    wasp: { hx: 1.0, hr: 0.3, bx: -0.5, brx: 1.3, bry: 0.4 },
+    bee: { hx: 0.8, hr: 0.4, bx: -0.3, brx: 1.15, bry: 0.8 },
+    wingbug: { hx: 0.95, hr: 0.38, bx: -0.2, brx: 1.1, bry: 0.4 },
+    bat: { hx: 0.95, hr: 0.38, bx: 0, brx: 0.9, bry: 0.5 },
+    lizard: { hx: 1.6, hr: 0.45, bx: 0, brx: 1.5, bry: 0.55 },
+    other: { hx: 0.7, hr: 0.45, bx: 0, brx: 1, bry: 1 },
+  };
+  // the patch of body a suit covers: long bodies get a shirt at the shoulders, round bodies are covered whole
+  const accCloth = F => {
+    const crx = F.crx || Math.min(F.brx, F.bry * 1.3), cry = F.cry || F.bry;
+    return { crx, cry, cx: Math.max(F.bx - F.brx + crx, F.hx - F.hr - crx * 0.9) };
+  };
+  Evo.accFit = ACC_FIT;
+  Evo.accCloth = accCloth;
 
   class Renderer {
     constructor(canvas, world) {
@@ -1000,10 +1039,14 @@
       }
     }
 
-    // accessories sit in the animal's own frame (x points the way it faces); the head is at hx
+    // accessories sit in the animal's own frame (x points the way it faces); ACC_FIT stretches them to each body
     drawAccessories(ctx, shape, r, worn) {
       if (!worn) return;
-      const hx = ({ kiwi: 0.9, possum: 1.05, deer: 1.5, farm: 1.6 })[shape] || 0.7, bx = hx - 0.9, hc = hx - 0.1;
+      const F = ACC_FIT[shape] || ACC_FIT.other, hx = F.hx, bx = hx - 0.9, hc = hx - 0.1, cl = accCloth(F);
+      // map the standard clothes body (centre bx-0.05, radii 0.66 x 0.78) onto the patch this shape's suit covers
+      const bodyFit = () => { ctx.save(); ctx.translate(cl.cx * r, 0); ctx.scale(cl.crx / 0.66, cl.cry / 0.78); ctx.translate(-(bx - 0.05) * r, 0); };
+      // scale head items around the head centre to this shape's real head size (standard head radius 0.45)
+      const headFit = () => { const s = F.hr / 0.45; ctx.save(); ctx.translate(hx * r, 0); ctx.scale(s, s); ctx.translate(-hx * r, 0); };
       const fill = c => { ctx.fillStyle = c; ctx.fill(); }, line = (c, w) => { ctx.strokeStyle = c; ctx.lineWidth = Math.max(0.8, w * r); ctx.stroke(); };
       const E = (x, y, rx, ry, col, rot) => { ctx.beginPath(); ctx.ellipse(x * r, y * r, rx * r, ry * r, rot || 0, 0, TAU); fill(col); };
       const C = (x, y, rad, col) => E(x, y, rad, rad, col);
@@ -1028,7 +1071,8 @@
         }
       }
       };
-      const big = shape === 'kiwi' && suit !== 'bow_tie' && suit !== 'scarf'; if (big) { ctx.save(); ctx.translate(bx * r, 0); ctx.scale(1.7, 1.45); ctx.translate(-bx * r, 0); }
+      const neckItem = suit === 'bow_tie' || suit === 'scarf';
+      if (suit) neckItem ? headFit() : bodyFit();
       // all clothes are seen from straight above: the back and shoulders, with the collar at the neck (front edge)
       const sl = (col) => { if (shape === 'kiwi') return; E(bx + 0.1, -0.85, 0.3, 0.2, col, -0.5); E(bx + 0.1, 0.85, 0.3, 0.2, col, 0.5); };
       const collar = (col) => E(bx + 0.62, 0, 0.13, 0.3, col);
@@ -1059,8 +1103,9 @@
       } else if (suit === 'scarf') {
         O(hx - 0.55, 0, 0.5, '#d83a3a', 0.2); O(hx - 0.55, 0, 0.5, '#f4e4e4', 0.07); P([[hx - 0.75, 0.4], [hx - 1.25, 0.45], [hx - 1.25, 0.7], [hx - 0.8, 0.65]], '#d83a3a');
       }
-      if (big) ctx.restore();
-      drawBack();
+      if (suit) ctx.restore();
+      if (back) { bodyFit(); drawBack(); ctx.restore(); }
+      if (hat) headFit();
       if (hat === 'party_hat') { C(hc, 0, 0.42, '#ff6ab0'); O(hc, 0, 0.3, '#ffe060', 0.08); O(hc, 0, 0.18, '#6ad0ff', 0.07); C(hc, 0, 0.1, '#fff'); }
       else if (hat === 'crown') {
         C(hc, 0, 0.36, 'rgba(120,20,40,0.9)'); O(hc, 0, 0.4, '#f2c230', 0.14);
@@ -1075,6 +1120,7 @@
         P([[hc - 0.15, 0.5], [hc - 0.7, 0.35], [hc - 0.7, 0.8]], '#3fa84a'); S(hc - 0.1, -0.58, hc - 0.1, 0.58, '#3fa84a', 0.3); C(hc - 0.1, -0.3, 0.05, '#e8f4e8'); C(hc - 0.1, 0.05, 0.05, '#e8f4e8'); C(hc - 0.1, 0.35, 0.05, '#e8f4e8');
       } else if (hat === 'headphones') { S(hc, -0.55, hc, 0.55, '#333', 0.1); for (const sd of [-1, 1]) { E(hc, sd * 0.6, 0.2, 0.26, '#d8423a'); E(hc, sd * 0.6, 0.12, 0.17, '#a02a24'); } }
       else if (hat === 'halo') { O(hc - 0.1, 0, 0.65, 'rgba(255,240,170,0.35)', 0.24); O(hc - 0.1, 0, 0.65, 'rgba(255,225,110,0.95)', 0.1); }
+      if (hat) ctx.restore();
     }
 
     drawAnimal(a, alpha) {

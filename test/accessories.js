@@ -24,8 +24,12 @@ ok(P.get().acc.brown_kiwi.suit === 'tuxedo' && P.get().acc.stoat.back === 'wings
 let calls = 0, bad = 0;
 const ctx = new Proxy({}, { get: (t, k) => (typeof k === 'string' && /^(fillStyle|strokeStyle|lineWidth)$/.test(k) ? 1 : () => { calls++; }), set: () => true });
 const draw = Evo.Renderer.prototype.drawAccessories;
-const all = { hat: 'crown', suit: 'tuxedo', back: 'cape' };
-for (const shape of ['kiwi', 'possum', 'deer', 'farm', 'bird', 'other']) for (const k of ids) { try { draw.call({}, ctx, shape, 5, { [P.ACC[k].slot]: k }); } catch (e) { bad++; console.log(shape, k, e.message); } }
+const shapes = [...new Set(Object.values(Evo.species).map(s => s.shape))];
+ok(shapes.length > 20 && shapes.every(s => Evo.accFit[s]), 'every body shape in the game has a clothes-fitting entry (' + shapes.length + ' shapes)');
+ok(Object.values(Evo.accFit).every(f => f.hr > 0 && f.brx > 0 && f.bry > 0), 'every fitting entry has a real head and body size');
+ok(shapes.every(s => { const f = Evo.accFit[s], c = Evo.accCloth(f); return c.cx + c.crx <= f.hx + f.hr + 0.01 && c.cx - c.crx >= f.bx - f.brx - 0.45; }), 'suits stay on the body: never past the nose or far off the tail');
+ok((() => { const f = Evo.accFit.mustelid, c = Evo.accCloth(f); return c.crx < f.brx && c.cx > f.bx; })(), 'long animals get a shoulder shirt, not a full-body sock');
+for (const shape of shapes.concat('other')) for (const k of ids) { try { draw.call({}, ctx, shape, 5, { [P.ACC[k].slot]: k }); } catch (e) { bad++; console.log(shape, k, e.message); } }
 draw.call({}, ctx, 'kiwi', 5, undefined);
 ok(bad === 0 && calls > 100, 'all 23 draw on every body shape (' + calls + ' strokes)');
 process.exit(fails ? 1 : 0);
