@@ -25,7 +25,7 @@ const winL = {}; global.addEventListener = (t, f) => { (winL[t] = winL[t] || [])
 global.confirm = () => true;
 const store = {};
 global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
-for (const f of ["params", "genes", "plants", "species", "seasons", "events", "goals", "facts", "search", "foodweb", "starter", "ecosystems", "map", "parenting", "player", "course", "homes", "interior", "economy", "traps", "ranger", "upgrades", "endgame", "quiz", "quests", "profile", "questpack", "board", "accounts", "animal", "world", "save"])
+for (const f of ["params", "genes", "plants", "species", "seasons", "events", "goals", "facts", "search", "foodweb", "starter", "ecosystems", "map", "parenting", "player", "course", "homes", "interior", "economy", "traps", "ranger", "upgrades", "endgame", "quiz", "quests", "profile", "questpack", "board", "accounts", "animal", "world", "save", "tutorial"])
   vm.runInThisContext(fs.readFileSync(path.join(root, "src", f + ".js"), "utf8"), { filename: f });
 const Evo = global.Evo;
 Evo.Renderer = class {
@@ -373,6 +373,18 @@ const typedTests = async () => {
   }
   let stopped = false; for (const f of winL.keydown || []) f({ code: "Space", key: " ", target: { tagName: "DIV" }, preventDefault() { stopped = true; } });
   ok(stopped, "space still pauses the game elsewhere");
+}
+// the kiwi tutorial: starts on first Play, stays away once done, replays from the button
+{
+  const T = Evo.tutorial;
+  els.menuPlay.onclick();
+  ok(T.open && /Tama/.test(T.bubble.textContent), "pressing Play the first time starts the kiwi tutorial");
+  T.finish();
+  els.menuPlay.onclick();
+  ok(!T.open, "it does not start again once finished");
+  els.btnTutor.onclick();
+  ok(T.open && T.i === 0, "the Tutorial button replays it");
+  T.finish();
 }
 function quizTest() {
   const Q = Evo.quiz.QUESTIONS, last = Q[Q.length - 1], w = new Evo.World(Evo.params, { mode: "tycoon" });

@@ -91,6 +91,7 @@
       $('btnSave').onclick = () => this.save();
       $('btnLoad').onclick = () => this.load();
       $('btnMode').onclick = () => app.setMode(app.mode === "tycoon" ? "sandbox" : "tycoon");
+      if (Evo.tutorial) $('btnTutor').onclick = () => Evo.tutorial.start();
       $('chkVision').onchange = e => { Evo.params.showVision = e.target.checked; };
       $('startSpecies').onchange = e => { Evo.params.startSpecies = e.target.value; };
       $('zoomIn').onclick = () => R().zoomAt(cx(), cy(), 1.5);
@@ -322,7 +323,7 @@
       if (!$('menuModal')) return;
       const me = Evo.accounts && Evo.accounts.current(), close = () => $('menuModal').classList.remove('open');
       $('menuHi').textContent = me ? 'Welcome, ' + me.tag + '!' : 'Sign in or make an account to save your progress.';
-      $('menuPlay').onclick = close;
+      $('menuPlay').onclick = () => { close(); if (Evo.tutorial && !Evo.tutorial.seen()) Evo.tutorial.start(); };
       $('menuOnline').onclick = () => { close(); $('btnOnline').click(); };
       $('menuAccount').onclick = () => { close(); $('btnAccount').click(); };
       $('menuModal').classList.add('open');
